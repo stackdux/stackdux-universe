@@ -57,7 +57,9 @@ export function Footer() {
       </span>
       <Link href="/about">About</Link>
       <Link href="/privacy">Privacy</Link>
-      <a href="https://stackdux.com">StackDux ↗</a>
+      <a href="https://stackdux.com" className="inline-flex items-center gap-1">
+        StackDux <ArrowUpRight size={14} aria-hidden="true" />
+      </a>
       <a aria-label="GitHub" href="https://github.com/stackdux">
         <GitHub size={18} />
       </a>

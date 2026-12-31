@@ -155,3 +155,15 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# StackDux Universe
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.env*
+!.env.example
+next-env.d.ts
+.local/
+.DS_Store

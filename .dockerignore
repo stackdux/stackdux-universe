@@ -1,0 +1,14 @@
+node_modules
+.next
+*.log
+*.tsbuildinfo
+.env*
+.git
+.github
+.local
+coverage
+playwright-report
+test-results
+docs
+next-env.d.ts
+README.md

@@ -20,6 +20,12 @@ Explore any public GitHub profile. Drag to rotate, scroll or pinch to zoom, and 
 
 ![The repository system for the public naminc profile](docs/system.png)
 
+## GitHub README badge
+
+![StackDux Universe badge preview for @naminc](docs/naminc-badge.svg)
+
+The preview is a snapshot. To embed a live badge once the site is deployed, copy this Markdown into your profile README and replace both instances of `naminc` with your GitHub username.
+
 ```md
 [![My GitHub Universe](https://stackdux.dev/api/badge/naminc)](https://stackdux.dev/u/naminc)
 ```

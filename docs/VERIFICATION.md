@@ -5,14 +5,20 @@ Tested from the locked installation on Windows with Node.js 22.24.0, pnpm 10.26.
 | Check | Result |
 | --- | --- |
 | `pnpm lint` and `pnpm typecheck` | Passed |
-| `pnpm test` | 46 passed across engine, timeline, API, preview, pixel buffer and UI tests |
+| `pnpm test` | 48 passed across engine, timeline, API, preview, pixel buffer, UI and share rendering tests |
 | `pnpm build` | Passed with standalone output |
-| `pnpm e2e` | 17 passed using a test-only GitHub fetch interceptor |
-| Live GitHub requests | Verified 17 curated account identifiers and their types, plus eight example repository languages. Opened Explore, naminc’s Evolution, Wallpaper Studio and the naminc/torvalds comparison using public data. |
+| `pnpm e2e` | 20 passed using a test-only GitHub fetch interceptor |
+| Live GitHub requests in 2.0 | Verified 17 curated account identifiers and their types, plus eight example repository languages. Opened Explore, naminc’s Evolution, Wallpaper Studio and the naminc/torvalds comparison using public data. |
 | WebGL interaction | Clicked a projected planet, exercised drag, zoom, reset, camera modes, search, profile sharing and fullscreen |
 | Export | Decoded PNG files at 1920 × 1080, 2560 × 1440, 3840 × 2160, 3440 × 1440, 1440 × 2560, 1080 × 1080, 1200 × 630 and 1280 × 640 plus a 1080 × 1920 JPEG with the watermark option turned off. Checked dimensions, file formats and pixel variation. |
 | Recovery | Checked invalid, missing and empty profiles, upstream failure, HTTP 429 with recovery after Retry-After, unavailable WebGL and simulated context loss |
 | Metadata | Checked Explore and comparison titles, the Evolution title and canonical strategy, plus invalid profile handling |
+
+## Icons and sharing in 2.0.2
+
+The [metadata tests](../e2e/metadata.spec.ts) decode the ICO frames and PNG icons, check the manifest and read the initial HTML as Twitterbot. They verify the shared image URL, dimensions and output for profiles, organizations, Evolution, comparisons and a static page. [Unit tests](../tests/share.test.ts) exercise concurrent requests and recovery from failed renders.
+
+WebKit with an emulated iPhone 13 loaded the dark theme and manifest and decoded the 180 × 180 Apple Touch Icon, SVG and three 1200 × 630 cards. Actual home screen installation and external crawler caches remain unverified. The local network had exhausted its anonymous GitHub API quota during this release check. The card route runs independently of that quota.
 
 ## Rendering and memory checks
 

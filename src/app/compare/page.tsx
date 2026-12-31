@@ -19,6 +19,7 @@ export async function generateMetadata({
         `${a} × ${b} — Galaxy Collision | StackDux Universe`,
         `/compare?a=${a}&b=${b}`,
         `Compare @${a} and @${b} in one interactive binary star system.`,
+        `/share/collision/${a}/${b}`,
       )
     : meta("Compare universes | StackDux Universe", "/compare");
 }

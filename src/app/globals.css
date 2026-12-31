@@ -176,7 +176,7 @@ footer,
   font-weight: 700;
 }
 .brand span:first-child {
-  background: url(./icon.svg) no-repeat center/contain;
+  background: url(/icon.svg) no-repeat center/contain;
   width: 43px;
   height: 43px;
   margin-right: 10px;

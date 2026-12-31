@@ -118,6 +118,7 @@ The existing standalone Node service can serve this release. There are no new en
 ## Checks after any release
 
 - Check `/`, `/robots.txt`, `/sitemap.xml`, `/og.png` and a page reload on `/u/naminc` over HTTPS.
+- For v2.0.2 and later, include `public/cards` with the standalone server. Verify `/manifest.webmanifest`, `/favicon.ico`, `/apple-touch-icon.png` and `/favicon-96x96.png`. Check that `/share/universe/naminc`, `/share/evolution/naminc` and `/share/collision/naminc/torvalds` each return a distinct PNG. Keep `/share/*` accessible to social crawlers.
 - Verify the anonymous public JSON endpoint, the organization page, a dynamic badge and a nonexistent profile. Inspect API responses and client bundles for accidental secrets.
 - Open `/explore` and `/api/github/preview/naminc`. Check a shared date at `/u/naminc?mode=evolution&year=2024` and a shared comparison at `/compare?a=naminc&b=torvalds&mode=collision`.
 - Check touch controls, search, exports and fallback on target hardware. Verify that HTTPS clipboard and fullscreen controls work where supported.

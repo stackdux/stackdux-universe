@@ -69,6 +69,14 @@ To embed a live badge once the site is deployed, copy this Markdown into your pr
 [![My GitHub Universe](https://stackdux.dev/api/badge/naminc)](https://stackdux.dev/u/naminc)
 ```
 
+## Social previews and app icons
+
+Share the profile, Evolution or comparison page URL. Open Graph and X cards show the GitHub handles on illustrated backgrounds rendered with the StackDux engine. The previews use one scene per mode and omit live repository counts. Use Wallpaper Studio to export the actual viewer scene.
+
+The [share route](src/app/share) serves 1200 × 630 PNGs from local artwork and Space Grotesk Bold (Latin WOFF from `@fontsource/space-grotesk@5.2.5`, [license](public/credits/space-grotesk-card.txt)). It validates handle syntax and makes no GitHub API requests. It coalesces simultaneous requests for the same card, renders up to four distinct cards per process at once and falls back to `/og.png` on overload or rendering failure. Shared caches can reuse a successful response for one day.
+
+Run `pnpm icons` after changing [the SVG logo](public/icon.svg). Commit the regenerated ICO, 96 px favicon, 180 px Apple Touch Icon and 192/512 px launcher icons. The [manifest](src/app/manifest.ts) uses the site's dark theme. GitHub data still requires a network connection.
+
 ## Local setup
 
 Use Node.js 22.13 or newer and pnpm 10.26.1. CI uses Node 22. Install pnpm with `npm install --global pnpm@10.26.1` if needed. Run from the repository root.

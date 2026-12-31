@@ -6,7 +6,7 @@
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Website built with Next.js 16](https://img.shields.io/badge/Website-Next.js%2016-111111?style=flat-square&logo=nextdotjs&logoColor=white)](https://stackdux.dev)
 
-**Every developer has a universe.**
+**StackDux Universe 2.0 — Beyond your universe.**
 
 Transform your GitHub profile into an interactive, procedurally generated 3D universe where repositories become planets.
 
@@ -21,10 +21,45 @@ Explore any public GitHub profile. Drag to rotate, scroll or pinch to zoom, and 
 - Visit `/u/naminc` or explore an organization's binary star system at `/org/stackdux`.
 - Filter by language, archive or fork status. Sort by stars, size or last update. Search covers all fetched sectors.
 - Switch between system, free exploration, cinematic and planet focus views. Pause or adjust labels, paths, background, motion and GPU quality.
-- Compare two profiles at `/compare?a=naminc&b=torvalds`. Each preview shows up to 24 bodies. The statistics use all loaded repositories.
-- Download a clean 16:9 PNG with optional username and watermark, copy a public link, use native sharing where available, or embed a badge in a README.
+- Travel through [Universe Evolution](src/components/universe/evolution.tsx) at `/u/naminc?mode=evolution&year=2024`. Scrub by month, jump by year or replay the whole sequence at 0.5× to 5×.
+- Bring two systems together at `/compare?a=naminc&b=torvalds&mode=collision`. Switch between side by side, collision, binary star and shared languages. Inspect any loaded repository, including those in the outer belts.
+- Open Wallpaper Studio from the camera button. Frame a planet, a system or a comparison. Export PNG or JPEG files at nine sizes, including 4K, mobile, square, ultrawide and banner formats. The watermark is optional.
+- Browse `/explore`, move around the star map, search by exact GitHub login or choose an open source collection. Favorites and recent visits stay on the device.
+- Copy a public link, use native sharing where available or embed a README card.
 
 ![The repository system for the public naminc profile](docs/system.png)
+
+## Multiverse 2.0
+
+| Universe Evolution | Galaxy Collision |
+| --- | --- |
+| [![Evolution timeline for naminc](docs/v2-evolution.jpg)](docs/v2-evolution.jpg) | [![Comparison of naminc and torvalds](docs/v2-collision.jpg)](docs/v2-collision.jpg) |
+| **Wallpaper Studio** | **Explore the Multiverse** |
+| [![Portrait wallpaper editor](docs/v2-studio.jpg)](docs/v2-studio.jpg) | [![Interactive multiverse map](docs/v2-map.jpg)](docs/v2-map.jpg) |
+
+[See the timeline on a mobile viewport](docs/v2-phone.jpg).
+
+### Travel through your coding history
+
+The [timeline](src/features/universe/history.ts) uses UTC months. A year on its own selects December, clamped to the last fetch. The viewer also accepts `&month=1` through `&month=12`. Account creation and the earliest loaded repository determine the start, including repositories created before an ownership transfer. A repository appears in its creation month. The first 24 worlds keep their seeded orbits. An instanced outer belt represents the rest.
+
+Evolution reconstructs your universe using the creation dates of currently accessible public repositories. Size, colors, rings, labels and activity reflect the current data. Past visibility, ownership history, deleted repositories and historical stars, forks or languages cannot be inferred. A partial dataset produces a partial timeline.
+
+### Galaxy Collision
+
+[Encounter controls](src/features/universe/encounter.tsx) move two parent groups and one camera. Each profile gets one main star, up to 16 detailed planets and an instanced outer belt. The two groups share sphere geometry and textures. Cyan rings or bright points indicate a shared current primary language. The connecting stream is decorative. The comparison computes both panels over the loaded records and separately labels the public totals from GitHub. With WebGL disabled, the panels, SVG previews and repository inspector remain available.
+
+Mode links accept `side`, `collision`, `binary` and `shared`. Canonical links retain the pair in display order. Evolution has a separate canonical URL per profile without time parameters. Map selections share the Explore canonical URL.
+
+### Wallpaper Studio
+
+The [capture pipeline](src/features/universe/capture.ts) uses the mounted scene, a cloned camera and a temporary sRGB render target. The live editor uses a smaller preview. Every download renders again at the chosen pixel dimensions. Only selected text, labels and branding are composited over the GPU output. Safe area guides and the viewer controls stay out of the download. No image is uploaded.
+
+Current view follows the camera direction with HUD offsets removed. Full Universe and other wide compositions include additional repositories as outer points. For Planet Portrait, first open the sector that contains your repository. WebGL limits disable unsupported sizes. Memory pressure or context loss can still prevent a large export. Choose a smaller size or reload to restore a lost context.
+
+### Explore the Multiverse
+
+[Curated accounts and positions](src/app/explore/collection.ts) are handpicked. The map represents no social graph or ranking. Each language collection links to one example repository whose public primary language was checked at curation time. Recheck the repository and account IDs when updating the list. The recent sample on a card may have different languages. Cards load near the viewport and map nodes load details only on selection. Clear recent logins under Recently discovered.
 
 ## Embed your universe
 
@@ -69,7 +104,7 @@ The Next.js App Router serves HTML and route handlers in one application. Server
 | [Rendering](src/features/universe/system.tsx), [bodies](src/features/universe/bodies.tsx) and [GLSL](src/features/universe/shaders.ts) | React Three Fiber, Three.js, shared geometry, instanced debris and procedural surfaces |
 | [Camera](src/features/universe/camera.tsx) and [labels](src/features/universe/labels.tsx) | Drei orbit controls, focus tracking, cinematic motion, collision guards and screen projection |
 | [Viewer UI](src/components/universe/viewer.tsx) | React, strict TypeScript, responsive panels, Tailwind CSS, a shadcn/ui-style button, Lucide icons and Motion dialogs |
-| [Capture](src/features/universe/capture.ts) and [badge](src/features/github/badge.ts) | Local GPU readback, PNG encoding and script-free SVG generation |
+| [Capture](src/features/universe/capture.ts) and [badge](src/features/github/badge.ts) | Local GPU readback, PNG/JPEG encoding and script-free SVG generation |
 | [Site configuration](src/lib/site.ts) and [routes](src/app) | Metadata, canonical URLs, robots, sitemap, error views and comparison |
 | [Texture generator](scripts/textures.mjs) | Rebuild the included sky and scalar noise maps with `node scripts/textures.mjs`. No network access required. |
 
@@ -94,6 +129,7 @@ Every layout is generated from a stable ID ordering before filtering. View setti
 ### Endpoints
 
 - `GET /api/github/user/{username}` and `GET /api/github/org/{organization}` return `profile`, `repos`, `partial` and `fetchedAt`.
+- `GET /api/github/preview/{username}` returns a public profile, a procedural thumbnail description and up to three primary languages from a sample of at most 24 recently pushed repositories. A preview cache entry cannot satisfy a full dataset request.
 - `GET /api/badge/{username}` returns a deterministic escaped SVG with a preview of up to twelve planets.
 - Error responses use `400`, `404`, `429`, `502` or `504` and a short public message. Rate-limited requests include `Retry-After`.
 
@@ -111,7 +147,7 @@ pnpm e2e
 pnpm start
 ```
 
-Playwright runs a separate standalone server on port 3188 with a test-only fetch interceptor. Vitest and React Testing Library exercise the model, server and repository controls. Automated tests do not require GitHub connectivity. Verify a live profile separately with `pnpm start`. [CI](.github/workflows/ci.yml) also builds the Docker image.
+Playwright runs a separate standalone server on port 3188 with a test-only fetch interceptor. Vitest and React Testing Library exercise the model, server and repository controls. Automated tests do not require GitHub connectivity. Verify a live profile separately with `pnpm start`. Run `node e2e/measure.mjs` after building to sample seven rendering scenarios against a separate local fixture server on port 3192. [CI](.github/workflows/ci.yml) also builds the Docker image.
 
 ## Production
 
@@ -127,11 +163,11 @@ See [local test results and performance notes](docs/VERIFICATION.md) and [Deploy
 ## Privacy and limitations
 
 - Public usernames appear in URLs. GitHub receives API queries and may serve browser avatars directly. Host logs may include paths and IPs. Read [the privacy page](src/app/privacy/page.tsx).
-- Up to 100 public data sets can be held in process memory. Complete results are reused for 12 minutes, partial results for one minute. There is no persistence or distributed cache. Restarting or scaling creates independent buckets.
+- Up to 100 public data sets can be held in process memory. Complete results and preview samples are reused for 12 minutes, incomplete full requests for one minute. There is no persistence or distributed cache. Restarting or scaling creates independent buckets.
 - Concurrent loads are coalesced. The local cache-miss limiter relies on trusted proxy headers. Use edge limits for multi-instance deployments. Anonymous GitHub API limits can interrupt browsing.
-- Only graphics and motion preferences use local storage. No profiles, search history, tokens or screenshots are stored there. Sharing is initiated by the user.
+- Local storage holds graphics preferences, favorite logins and the last 24 opened logins. Repository data, tokens and screenshots stay out of local storage. Sharing is initiated by the user.
 - At most 500 repositories are loaded, with 24 planets per sector. Labels are omitted where they would overlap. The full fetched list remains searchable. The initial orbital layout repeats for the same data, but live motion advances with time.
-- WebGL 2 is required for 3D capture. 1080p and 4K export depend on available GPU resources, canvas support and memory. Screenshots use a centered camera without UI. Native sharing and fullscreen depend on browser support.
+- WebGL 2 is required for 3D capture. Wallpaper exports depend on available GPU resources, canvas support and memory. Screenshots use a centered camera without UI. Native sharing and fullscreen depend on browser support.
 - Performance depends on GPU, driver and viewport. Software rendering can be slow. Use Low quality, hide labels and background effects or pause motion on constrained devices.
 
 ## Contributing

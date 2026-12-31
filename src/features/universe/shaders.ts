@@ -74,6 +74,7 @@ void main(){
   result+=vec3(1.,.76,.53)*pow(max(d,0.),6.)*.32;
  }
  gl_FragColor=vec4(result,1.);
+ gl_FragColor=linearToOutputTexel(sRGBTransferEOTF(gl_FragColor));
 }`;
 export const bands = `
 varying vec2 vUv;
@@ -92,11 +93,12 @@ void main(){
  if(r<.605&&r>.598)a=.18;
  vec3 c=mix(tint,vec3(.82,.88,1.),.66);
  if(hero>.5)c=mix(vec3(.52,.72,1.),vec3(1.,.88,.77),smoothstep(-.08,.42,-p.x));
- gl_FragColor=vec4(c,clamp(a,0.,.91));
+ gl_FragColor=linearToOutputTexel(sRGBTransferEOTF(vec4(c,clamp(a,0.,.91))));
 }`;
 export const fire = `
 uniform sampler2D fields;
 uniform float time;
+uniform bool cool;
 varying vec2 vUv;
 varying vec3 n,eye;
 void main(){
@@ -106,6 +108,8 @@ void main(){
  float v=dot(normalize(n),normalize(eye));
  vec3 c=mix(vec3(1.,.36,.04),vec3(1.,.98,.72),smoothstep(.18,.82,.32*f.r+.42*g+.42*v));
  gl_FragColor=vec4(c+vec3(.38,.25,.04)*pow(1.-max(0.,v),4.),1.);
+ if(cool) gl_FragColor.rgb=gl_FragColor.bgr*vec3(.72,1.,1.18);
+ gl_FragColor=linearToOutputTexel(sRGBTransferEOTF(gl_FragColor));
 }`;
 export const halo = `
 varying vec2 vUv;
@@ -118,5 +122,5 @@ void main(){
  float ray=sin(phi*24.+time)*sin(phi*17.-time*.5)*sin(phi*56.+time*.1);
  float a=exp(-dist*8.)*.9+exp(-dist*3.)*.16+exp(-dist*(16.+ray*2.1))*2.6;
  a+=exp(-abs(p.y)*165.)*exp(-abs(p.x)*6.)*.32;
- gl_FragColor=vec4(tint,strength*a*(1.-smoothstep(.62,1.,dist)));
+ gl_FragColor=linearToOutputTexel(sRGBTransferEOTF(vec4(tint,strength*a*(1.-smoothstep(.62,1.,dist)))));
 }`;

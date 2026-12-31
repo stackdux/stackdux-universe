@@ -19,6 +19,7 @@ export const profileSchema = z
     type: z.enum(["User", "Organization", "Bot"]),
     avatar_url: z.string(),
     public_repos: count,
+    created_at: z.iso.datetime().optional(),
   })
   .transform((p) => ({
     id: p.id,
@@ -28,6 +29,7 @@ export const profileSchema = z
       ? p.avatar_url
       : null,
     publicRepos: p.public_repos,
+    created: p.created_at ?? null,
     org: p.type === "Organization",
   }));
 const date = z.iso.datetime();

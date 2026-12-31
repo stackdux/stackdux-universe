@@ -89,6 +89,8 @@ export function generate(data: Dataset) {
       return {
         id: repo.id,
         name: repo.name,
+        created: repo.created,
+        language: repo.language,
         seed: id,
         sector,
         orbit,

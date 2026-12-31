@@ -87,7 +87,7 @@
   overflow-wrap: anywhere;
   position: relative;
 }
-.panel .icon-btn {
+.panel > .icon-btn {
   position: absolute;
   right: 6px;
   top: 6px;
@@ -438,5 +438,23 @@ textarea {
   .viewer:has(.detail) .back,
   .viewer:has(.panel) .sectors {
     display: none;
+  }
+}
+
+.studio-shortcut {
+  font-size: 12px;
+}
+.toolbar .btn:has(.studio-shortcut) {
+  width: auto;
+  flex-basis: auto;
+  padding-inline: 10px;
+}
+@media (max-width: 899px) {
+  .studio-shortcut {
+    display: none;
+  }
+  .toolbar .btn:has(.studio-shortcut) {
+    padding: 0;
+    flex-basis: min(11.9vw, 43px);
   }
 }

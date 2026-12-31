@@ -45,8 +45,4 @@ export function useSettings() {
   return [settings, update] as const;
 }
 export type Mode = "System" | "Free exploration" | "Cinematic" | "Planet focus";
-export type Capture = (
-  width: number,
-  watermark: boolean,
-  user: string,
-) => Promise<void>;
+export type { Capture } from "./wallpaper";

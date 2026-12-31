@@ -1,0 +1,169 @@
+.editorial.paired {
+  padding-top: 24px;
+}
+.editorial.paired h1 {
+  font-size: clamp(32px, 3.3vw, 54px);
+  margin-bottom: 24px;
+}
+.collision {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  background: #03040d;
+}
+.encounter-view {
+  height: clamp(450px, 63vh, 800px);
+  touch-action: none;
+  cursor: grab;
+}
+.encounter-view p {
+  position: absolute;
+  top: 46%;
+  text-align: center;
+  width: 100%;
+  pointer-events: none;
+}
+.encounter-tabs,
+.encounter-controls,
+.encounter-controls > div,
+.pair-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.encounter-tabs,
+.encounter-controls > div {
+  background: #080d1ce0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 4px;
+}
+.encounter-tabs {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.encounter-controls {
+  position: absolute;
+  bottom: 14px;
+  inset-inline: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.encounter-controls > div {
+  pointer-events: auto;
+}
+.encounter-controls i {
+  background: #ffae69;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ff9e50;
+  flex-shrink: 0;
+}
+.encounter-controls button:last-child i {
+  background: #8ecaff;
+  box-shadow: 0 0 10px #599bff;
+}
+.encounter-controls span {
+  max-width: 12vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.collision [aria-pressed="true"] {
+  background: #a3aeff26;
+  color: #e6e8ff;
+}
+.pair-note {
+  font-size: 14px;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 22px 0;
+}
+.pair-note p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.comparison .thumbnail {
+  width: 100%;
+  height: 170px;
+  margin-bottom: 16px;
+}
+.comparison select {
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #131a32;
+  border: 1px solid var(--line);
+}
+.inspect {
+  background: none;
+  margin: auto;
+  color: white;
+  max-width: 96vw;
+  max-height: 88dvh;
+}
+.inspect .detail {
+  right: 0;
+  width: min(440px, 94vw);
+}
+.inspect::backdrop {
+  background: #010310a8;
+}
+@media (max-width: 930px) {
+  .encounter-controls {
+    justify-content: center;
+  }
+  .pair-note {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .encounter-view {
+    height: 66vh;
+    min-height: 545px;
+  }
+  .encounter-controls span {
+    max-width: 23vw;
+  }
+  .encounter-controls > div:last-child span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .paired .compare-form {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .paired input {
+    min-width: 0;
+  }
+  .paired .compare-form button {
+    grid-column: span 2;
+  }
+  .encounter-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    top: 8px;
+    gap: 1px;
+  }
+  .collision .btn {
+    font-size: 12px;
+    height: 33px;
+    padding: 0 9px;
+  }
+  .encounter-controls {
+    inset-inline: 0;
+    bottom: 6px;
+  }
+  .encounter-controls .btn {
+    max-width: 29vw;
+  }
+  .encounter-controls .icon-btn {
+    width: 36px;
+  }
+}

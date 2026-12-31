@@ -57,6 +57,26 @@ export default function About() {
           repositories, ordered by latest push, and mark incomplete results. A
           system is a portrait of public work, never a ranking.
         </p>
+        <h2>Travel through time</h2>
+        <p>
+          Evolution uses the creation months of currently accessible public
+          repositories. Planets use current metadata. A creation date cannot
+          tell us who owned the repository then or when it became public.
+          Deleted repositories are missing.
+        </p>
+        <h2>One sky, two profiles</h2>
+        <p>
+          In Compare, each account has one star. The outer belts group
+          additional repositories. Shared languages highlight the same primary
+          language across profiles. Distances, light trails and the collision
+          itself are artistic choices.
+        </p>
+        <h2>Take a view with you</h2>
+        <p>
+          Open Wallpaper Studio from the camera button. Drag the live preview to
+          rotate, choose a size and download a PNG or JPEG. All rendering
+          happens in your browser.
+        </p>
         <Search />
       </main>
       <Footer />

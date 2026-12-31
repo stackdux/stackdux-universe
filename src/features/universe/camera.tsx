@@ -19,7 +19,8 @@ export function CameraRig({
   paused,
   reduced,
   offset,
-  mini,
+  history,
+  wide,
 }: {
   mode: Mode;
   reset: number;
@@ -29,7 +30,8 @@ export function CameraRig({
   paused: boolean;
   reduced: boolean;
   offset: number;
-  mini: boolean;
+  history: boolean;
+  wide: boolean;
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -38,7 +40,10 @@ export function CameraRig({
     previous = useRef(new Vector3()),
     manual = useRef(false);
   const initial = useRef(true);
-  const span = Math.max(1, ...planets.map((p) => p.orbit + p.radius));
+  const span = Math.max(
+    wide ? 21 : 3,
+    ...planets.map((p) => p.orbit + p.radius),
+  );
   const distance = Math.max(
     span + 3,
     (((span + 0.9) / Math.tan((Math.PI * camera.fov) / 360)) * 1.09) /
@@ -51,11 +56,13 @@ export function CameraRig({
       size.width,
       size.height,
       offset,
-      selected && size.width < 900
-        ? size.height * 0.23
-        : mini || selected
-          ? 0
-          : size.height * 0.035,
+      history
+        ? Math.min(size.height * 0.14, 105)
+        : selected && size.width < 900
+          ? size.height * 0.23
+          : selected
+            ? 0
+            : size.height * 0.035,
       size.width,
       size.height,
     );
@@ -67,7 +74,7 @@ export function CameraRig({
       );
       initial.current = false;
     }
-  }, [reset, mode, selected, camera, size, offset, distance, reduced, mini]);
+  }, [reset, mode, selected, camera, size, offset, distance, reduced, history]);
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c) return;
@@ -75,7 +82,7 @@ export function CameraRig({
     const focus = mode === "Planet focus" && selected;
     const center = focus ? new Vector3(...position(focus, t)) : new Vector3();
     const delta = Math.min(0.07, dt);
-    const cinema = mode === "Cinematic" && !manual.current;
+    const cinema = (mode === "Cinematic" || history) && !manual.current;
     const follow = focus && duration.current >= 1;
     if (follow) {
       const shift = center.clone().sub(previous.current);
@@ -83,12 +90,20 @@ export function CameraRig({
       camera.position.add(shift);
     }
     if (!manual.current && (duration.current < 1 || (cinema && !paused))) {
-      const theta = cinema ? t * 0.09 : mode === "Free exploration" ? 0.55 : 0;
-      const elevation = cinema
-        ? 0.51 + Math.sin(t * 0.18) * 0.24
-        : mode === "Free exploration"
-          ? 0.45
-          : 0.77;
+      const theta = history
+        ? t * 0.048
+        : cinema
+          ? t * 0.09
+          : mode === "Free exploration"
+            ? 0.55
+            : 0;
+      const elevation = history
+        ? 0.59
+        : cinema
+          ? 0.51 + Math.sin(t * 0.18) * 0.24
+          : mode === "Free exploration"
+            ? 0.45
+            : 0.77;
       const direction = new Vector3(
         Math.sin(theta) * Math.cos(elevation),
         Math.sin(elevation),
@@ -101,7 +116,9 @@ export function CameraRig({
               new Vector3(0.15, 0.35, 1).normalize(),
               focus.radius * (size.width < 900 ? 8.3 : 4.85),
             )
-        : direction.multiplyScalar(distance * (cinema ? 0.93 : 1.06));
+        : direction.multiplyScalar(
+            distance * (history ? 1.13 : cinema ? 0.93 : 1.06),
+          );
       const k = reduced
         ? 1
         : 1 - Math.exp(-delta * (duration.current < 1 ? 6.8 : 3));
@@ -124,7 +141,7 @@ export function CameraRig({
     repel(new Vector3(), 2.12);
     for (const p of planets)
       repel(new Vector3(...position(p, t)), p.radius + 0.28);
-    camera.position.clampLength(0, 140);
+    camera.position.clampLength(0, 195);
     c.update();
   }, -0.3);
   return (
@@ -133,16 +150,14 @@ export function CameraRig({
       makeDefault
       enableDamping={!reduced}
       dampingFactor={0.09}
-      enabled={!mini && mode !== "Cinematic"}
+      enabled={mode !== "Cinematic"}
       enablePan={mode !== "Planet focus"}
       minDistance={selected ? selected.radius * 1.42 : 2.3}
-      maxDistance={MathUtils.clamp(distance * 2, 45, 135)}
+      maxDistance={MathUtils.clamp(distance * 2, 45, 190)}
       onStart={() => {
         manual.current = true;
         duration.current = 1;
       }}
-      autoRotate={mini && !paused && !reduced}
-      autoRotateSpeed={0.42}
     />
   );
 }

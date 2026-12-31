@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import { Check, Copy, Download, Send, X } from "lucide-react";
+import { Check, Copy, Send, X } from "lucide-react";
 import { Button, Tool, buttonVariants } from "../ui/button";
-import type { Settings, Capture } from "@/features/universe/settings";
+import type { Settings } from "@/features/universe/settings";
 import { site } from "@/lib/site";
 import { Search } from "../search";
 import { motion } from "motion/react";
@@ -93,8 +93,7 @@ export function Share({ login, path }: { login?: string; path: string }) {
     </div>
   );
 }
-export type Modal =
-  "Share universe" | "Find a developer" | "Graphics settings" | "Export image";
+export type Modal = "Share universe" | "Find a developer" | "Graphics settings";
 export function Dialog({
   title,
   close,
@@ -153,70 +152,11 @@ function Toggle({
     </label>
   );
 }
-function ExportForm({
-  capture,
-  login,
-}: {
-  capture: Capture | null;
-  login: string;
-}) {
-  const [width, setWidth] = useState(1920),
-    [mark, setMark] = useState(false),
-    [user, setUser] = useState(true),
-    [busy, setBusy] = useState(false),
-    [status, setStatus] = useState("");
-  return (
-    <>
-      <p>
-        Save the current camera view without controls or labels. The image stays
-        on this device.
-      </p>
-      <select
-        aria-label="Resolution"
-        value={width}
-        onChange={(e) => setWidth(+e.target.value)}
-      >
-        <option value={1920}>1920 × 1080</option>
-        <option value={3840}>3840 × 2160 · Device dependent</option>
-      </select>
-      <Toggle label="Include username" value={user} change={setUser} />
-      <Toggle
-        label="StackDux Universe watermark"
-        value={mark}
-        change={setMark}
-      />
-      <Button
-        disabled={!capture || busy}
-        className="mt-5 w-full"
-        onClick={async () => {
-          if (!capture) return;
-          setBusy(true);
-          setStatus("");
-          try {
-            await capture(width, mark, user ? login : "");
-            setStatus("PNG ready. Check your downloads.");
-          } catch {
-            setStatus(
-              "Export failed. Try 1080p or a device with more graphics memory.",
-            );
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <Download size={17} />
-        {busy ? "Rendering…" : "Download PNG"}
-      </Button>
-      <p role="status">{status}</p>
-    </>
-  );
-}
 export function ViewerDialog({
   modal,
   close,
   settings,
   update,
-  capture,
   login,
   path,
 }: {
@@ -224,7 +164,6 @@ export function ViewerDialog({
   close: () => void;
   settings: Settings;
   update: (s: Partial<Settings>) => void;
-  capture: Capture | null;
   login: string;
   path: string;
 }) {
@@ -232,9 +171,6 @@ export function ViewerDialog({
     <Dialog title={modal} close={close}>
       {modal === "Find a developer" && <Search compact />}
       {modal === "Share universe" && <Share login={login} path={path} />}
-      {modal === "Export image" && (
-        <ExportForm login={login} capture={capture} />
-      )}
       {modal === "Graphics settings" && (
         <>
           <label>

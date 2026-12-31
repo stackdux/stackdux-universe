@@ -1,6 +1,6 @@
 {
   "name": "stackdux-universe",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Transform your GitHub profile into an interactive, procedurally generated 3D universe where repositories become planets.",
   "author": "naminc <https://naminc.dev>",

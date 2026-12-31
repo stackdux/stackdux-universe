@@ -111,10 +111,15 @@ Run either the Docker container or the Node service above. Add the site in the p
 
 Import the repository as a Next.js project. Use `pnpm install --frozen-lockfile` and `pnpm build`, set the environment for each deployment and attach the domain. Change the public origin and rebuild for preview domains if you want preview-specific share URLs. The serverless host controls function lifetime, networking and timeouts. Allow enough execution time for the 16-second aggregate GitHub deadline. Review public data caching and request limits separately for each deployment.
 
+## Multiverse 2.0 upgrade
+
+The existing standalone Node service can serve this release. There are no new environment variables, persistent volumes, migrations, OAuth callbacks, image upload endpoints or server-side graphics requirements. Include the public assets and the client chunks from the same build. Preserve query strings when forwarding profile, map and comparison URLs. Keep `GITHUB_TOKEN` server-only if configured. Browsing many previously unseen profiles consumes GitHub quota.
+
 ## Checks after any release
 
 - Check `/`, `/robots.txt`, `/sitemap.xml`, `/og.png` and a page reload on `/u/naminc` over HTTPS.
 - Verify the anonymous public JSON endpoint, the organization page, a dynamic badge and a nonexistent profile. Inspect API responses and client bundles for accidental secrets.
+- Open `/explore` and `/api/github/preview/naminc`. Check a shared date at `/u/naminc?mode=evolution&year=2024` and a shared comparison at `/compare?a=naminc&b=torvalds&mode=collision`.
 - Check touch controls, search, exports and fallback on target hardware. Verify that HTTPS clipboard and fullscreen controls work where supported.
 - Watch upstream 429 and 5xx counts. Honor [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). Use proxy limits to protect cached and uncached traffic and configure access-log retention in accordance with your privacy notice.
 

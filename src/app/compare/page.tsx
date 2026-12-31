@@ -4,17 +4,30 @@ import { metadata as meta } from "@/lib/site";
 import { getDataset, clientKey, failure } from "@/features/github/service";
 import { parseLogin } from "@/features/github/model";
 import { Compare } from "./compare";
-export const metadata = meta(
-  "Compare universes | StackDux Universe",
-  "/compare",
-);
-type Params = { a?: string; b?: string };
+type Params = { a?: string; b?: string; mode?: string };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}) {
+  const query = await searchParams;
+  const [a, b] = [query.a, query.b].map((n) =>
+    typeof n === "string" ? parseLogin(n) : undefined,
+  );
+  return a && b
+    ? meta(
+        `${a} × ${b} — Galaxy Collision | StackDux Universe`,
+        `/compare?a=${a}&b=${b}`,
+        `Compare @${a} and @${b} in one interactive binary star system.`,
+      )
+    : meta("Compare universes | StackDux Universe", "/compare");
+}
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<Params>;
 }) {
-  const { a = "", b = "" } = await searchParams;
+  const { a = "", b = "", mode } = await searchParams;
   const names = [a, b].map((v) => (typeof v === "string" ? v : ""));
   const [first, second] = names.map(parseLogin);
   const key = clientKey(await headers());
@@ -33,12 +46,30 @@ export default async function Page({
   return (
     <>
       <Header />
-      <main className="wrap editorial">
+      <main className={pair ? "wrap editorial paired" : "wrap editorial"}>
         <h1>
-          Compare <em>universes.</em>
+          {pair ? (
+            <>
+              Galaxy <em>Collision</em>
+            </>
+          ) : (
+            <>
+              Compare <em>universes.</em>
+            </>
+          )}
         </h1>
-        <p>Explore two public GitHub profiles side by side.</p>
-        <Compare key={names.join("|")} pair={pair} names={names} />
+        {!pair && (
+          <p>
+            Explore two public GitHub profiles side by side or bring their stars
+            together.
+          </p>
+        )}
+        <Compare
+          initial={typeof mode === "string" ? mode : "side"}
+          key={names.join("|")}
+          pair={pair}
+          names={names}
+        />
       </main>
       <Footer />
     </>

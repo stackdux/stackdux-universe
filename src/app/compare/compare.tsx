@@ -1,49 +1,19 @@
 "use client";
-import { useState, useCallback, useMemo, useTransition } from "react";
-import dynamic from "next/dynamic";
+import { useState, useTransition } from "react";
+import { Collision } from "./collision";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { Stats } from "@/components/universe/panels";
-import { CopyButton } from "@/components/universe/dialogs";
-import { Button } from "@/components/ui/button";
-import { site } from "@/lib/site";
-import { parseLogin, type Dataset } from "@/features/github/model";
-import { useSettings } from "@/features/universe/settings";
-import { Guard } from "@/features/universe/guard";
-import { generate, sectorSize } from "@/features/universe/engine";
 
-const Canvas = dynamic(() => import("@/features/universe/system"), {
-  ssr: false,
-});
+import { Button } from "@/components/ui/button";
+
+import { parseLogin, type Dataset } from "@/features/github/model";
 function Mini({ data }: { data: Dataset }) {
-  const [settings] = useSettings();
-  const [fallback, set] = useState(false);
-  const fail = useCallback(() => set(true), []);
-  const system = useMemo(() => generate(data), [data]);
   return (
     <article className="panel">
-      {!fallback && (
-        <div className="mini">
-          <Guard fail={fail}>
-            <Canvas
-              mini
-              system={system}
-              planets={system.planets.slice(0, sectorSize)}
-              settings={{ ...settings, labels: false }}
-              mode="System"
-              reset={0}
-              offset={0}
-              fail={fail}
-            />
-          </Guard>
-        </div>
-      )}
       <Stats data={data} compare />
       {!data.repos.length && <p>No repositories to display.</p>}
-      {data.repos.length > sectorSize && (
-        <p>Preview shows the first {sectorSize} planets.</p>
-      )}
       <Link
         href={(data.profile.org ? "/org/" : "/u/") + data.profile.login}
         prefetch={false}
@@ -55,9 +25,11 @@ function Mini({ data }: { data: Dataset }) {
 }
 export function Compare({
   names,
+  initial,
   pair,
 }: {
   names: string[];
+  initial: string;
   pair: Array<{ data?: Dataset; error?: string }> | null;
 }) {
   const router = useRouter();
@@ -94,26 +66,25 @@ export function Compare({
         </Button>
       </form>
       {invalid && <p role="alert">Enter two valid GitHub usernames.</p>}
-      {pair && (
-        <>
-          <div className="comparison">
-            {pair.map(({ data, error }, i) =>
-              data ? (
-                <Mini data={data} key={i} />
-              ) : (
-                <article className="panel" key={i}>
-                  <h2>{names[i]}</h2>
-                  <p role="alert">{error}</p>
-                </article>
-              ),
-            )}
-          </div>
-          <CopyButton
-            text={`${site}/compare?a=${parseLogin(names[0])}&b=${parseLogin(names[1])}`}
-          >
-            Copy comparison link
-          </CopyButton>
-        </>
+      {pair?.[0].data && pair[1].data ? (
+        <Collision left={pair[0].data} right={pair[1].data} initial={initial} />
+      ) : (
+        pair && (
+          <>
+            <div className="comparison">
+              {pair.map(({ data, error }, i) =>
+                data ? (
+                  <Mini data={data} key={i} />
+                ) : (
+                  <article className="panel" key={i}>
+                    <h2>{names[i]}</h2>
+                    <p role="alert">{error}</p>
+                  </article>
+                ),
+              )}
+            </div>
+          </>
+        )
       )}
     </>
   );

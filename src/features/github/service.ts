@@ -73,7 +73,11 @@ async function request(path: string, deadline: number) {
   }
 }
 const maxPages = 5;
-async function acquire(name: string, kind: Kind): Promise<Dataset> {
+async function acquire(
+  name: string,
+  kind: Kind,
+  preview: boolean,
+): Promise<Dataset> {
   const deadline = Date.now() + 16000;
   const path = (kind === "org" ? "orgs/" : "users/") + name;
   const result = profileSchema.safeParse(await request(path, deadline));
@@ -82,16 +86,17 @@ async function acquire(name: string, kind: Kind): Promise<Dataset> {
   const profile = result.data;
   if (kind === "org" && !profile.org)
     throw new GitHubError(404, "Organization not found.");
+  const pageSize = preview ? 24 : 100;
   const repos = new Map<number, Repo>();
   let partial = false;
   for (
     let page = 1;
-    page <= maxPages && repos.size < profile.publicRepos;
+    page <= (preview ? 1 : maxPages) && repos.size < profile.publicRepos;
     page++
   ) {
     try {
       const data = await request(
-        `${path}/repos?type=${kind === "org" ? "public" : "owner"}&sort=pushed&direction=desc&per_page=100&page=${page}`,
+        `${path}/repos?type=${kind === "org" ? "public" : "owner"}&sort=pushed&direction=desc&per_page=${pageSize}&page=${page}`,
         deadline,
       );
       if (!Array.isArray(data)) throw unavailable();
@@ -100,7 +105,7 @@ async function acquire(name: string, kind: Kind): Promise<Dataset> {
         if (repo.success) repos.set(repo.data.id, repo.data);
         else partial = true;
       }
-      if (data.length < 100) break;
+      if (data.length < pageSize) break;
     } catch (error) {
       if (page === 1) throw error;
       partial = true;
@@ -121,12 +126,24 @@ const limits = new Map<string, { expires: number; count: number }>();
 function bound<T>(m: Map<string, T>, max: number) {
   if (m.size >= max) m.delete(m.keys().next().value!);
 }
-export async function getDataset(login: string, kind: Kind, client = "shared") {
+export async function getDataset(
+  login: string,
+  kind: Kind,
+  client = "shared",
+  preview = false,
+) {
   if (!handle.safeParse(login).success)
     throw new GitHubError(400, "Enter a valid GitHub username.");
   const name = login.toLowerCase(),
-    key = kind + ":" + name,
+    full = kind + ":" + name,
+    key = preview ? "preview:" + full : full,
     now = Date.now();
+  if (preview) {
+    const complete = results.get(full);
+    if (complete && complete.expires > now) return complete.data;
+    const loading = pending.get(full);
+    if (loading) return loading;
+  }
   const cached = results.get(key);
   if (cached && cached.expires > now) return cached.data;
   const current = pending.get(key);
@@ -139,12 +156,12 @@ export async function getDataset(login: string, kind: Kind, client = "shared") {
   }
   if (++bucket.count > 25 || pending.size >= 20)
     throw new GitHubError(429, "Too many requests. Please wait a minute.", 60);
-  const task = acquire(name, kind)
+  const task = acquire(name, kind, preview)
     .then((data) => {
       bound(results, 100);
       results.set(key, {
         data,
-        expires: Date.now() + (data.partial ? 60000 : 720000),
+        expires: Date.now() + (data.partial && !preview ? 60000 : 720000),
       });
       return data;
     })
@@ -167,9 +184,10 @@ export async function respond(
   login: string,
   kind: Kind,
   render?: (d: Dataset) => Response,
+  preview = false,
 ) {
   try {
-    const data = await getDataset(login, kind, clientKey(req.headers));
+    const data = await getDataset(login, kind, clientKey(req.headers), preview);
     return render ? render(data) : Response.json(data);
   } catch (e) {
     const err = failure(e);

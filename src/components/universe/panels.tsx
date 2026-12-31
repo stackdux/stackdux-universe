@@ -79,7 +79,12 @@ export function Stats({
           <dd>{stats.forks.toLocaleString("en-US")}</dd>
         </div>
       </dl>
-      {compare && <p className="text-sm">Latest push · {date(stats.latest)}</p>}
+      {compare && (
+        <>
+          <p className="text-sm">Account created · {date(profile.created)}</p>
+          <p className="text-sm">Latest push · {date(stats.latest)}</p>
+        </>
+      )}
       {repos.length > 0 && (
         <>
           <h3 className="sub">Languages by repository</h3>

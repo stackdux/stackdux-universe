@@ -62,8 +62,8 @@ export default function Home() {
               <Orbit />
               <h3>Explore your system</h3>
               <p>
-                Discover planets shaped by repository size, language and
-                activity. Fly in for a closer look.
+                See how each repository shapes a planet. Replay your coding
+                history with Evolution.
               </p>
               <Link href="/about">
                 See the mapping <ArrowUpRight />
@@ -73,8 +73,8 @@ export default function Home() {
               <Share2 />
               <h3>Share a view</h3>
               <p>
-                Export a snapshot, add a card to your README or explore two
-                systems side by side.
+                Make a wallpaper, embed a README card or bring two systems
+                together in Galaxy Collision.
               </p>
               <Link href="/compare">
                 Compare universes <ArrowUpRight />

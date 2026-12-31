@@ -19,7 +19,12 @@ export function ProjectLabels({
 }) {
   const last = useRef(-1);
   useFrame(({ size, camera, clock }) => {
-    if (!root.current || clock.elapsedTime - last.current < 1 / 30) return;
+    if (
+      !root.current ||
+      (clock.elapsedTime >= last.current &&
+        clock.elapsedTime - last.current < 1 / 30)
+    )
+      return;
     last.current = clock.elapsedTime;
     const { width, height } = size;
     function screen(v: Vector3, r: number) {

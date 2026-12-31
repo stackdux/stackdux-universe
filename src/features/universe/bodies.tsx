@@ -112,7 +112,7 @@ export function Glow({
       glow.current.material.uniforms.time.value += Math.min(0.07, dt);
   });
   return (
-    <mesh ref={glow} scale={scale} raycast={() => null}>
+    <mesh name="corona" ref={glow} scale={scale} raycast={() => null}>
       <planeGeometry />
       <shaderMaterial
         uniforms={uniforms}
@@ -129,16 +129,22 @@ export function Star({
   paused,
   phase = 0,
   hero = false,
+  cool = false,
 }: {
   paused: boolean;
   phase?: number;
   hero?: boolean;
+  cool?: boolean;
 }) {
   const fields = useLoader(T.TextureLoader, "/fields.webp");
   const sphere = useRef<T.Mesh<T.SphereGeometry, T.ShaderMaterial>>(null);
   const uniforms = useMemo(
-    () => ({ fields: { value: fields }, time: { value: phase } }),
-    [fields, phase],
+    () => ({
+      fields: { value: fields },
+      time: { value: phase },
+      cool: { value: cool },
+    }),
+    [fields, phase, cool],
   );
   useFrame((_, dt) => {
     if (!paused && sphere.current)
@@ -154,8 +160,18 @@ export function Star({
           fragmentShader={fire}
         />
       </mesh>
-      <Glow paused={paused} scale={hero ? 18 : 12} strength={1.45} />
-      <Glow paused={paused} tint="#ffd693" strength={1.55} scale={5} />
+      <Glow
+        paused={paused}
+        tint={cool ? "#4a9bff" : undefined}
+        scale={hero ? 18 : 12}
+        strength={1.45}
+      />
+      <Glow
+        paused={paused}
+        tint={cool ? "#97edff" : "#ffd693"}
+        strength={1.55}
+        scale={5}
+      />
     </>
   );
 }

@@ -28,6 +28,9 @@ export function Header() {
     <header className="site-header wrap">
       <Brand />
       <nav aria-label="Main">
+        <Link href="/explore" prefetch={false}>
+          Explore
+        </Link>
         <Link href="/compare">
           <ArrowRightLeft size={16} />
           Compare

@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useRef, useState, useMemo, type RefObject } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { EncounterRig, type Encounter } from "./encounter";
+import { Formation, Cluster } from "./formation";
+import { monthOf } from "./history";
 import { ProjectLabels } from "./labels";
 import * as T from "three";
 import { Fields, Star, Sphere, Glow } from "./bodies";
 import { position, random, type Planet, type System } from "./engine";
 import { CameraRig } from "./camera";
-import { capture } from "./capture";
+import { createCapture } from "./capture";
 import { useActive } from "./guard";
 import type { Settings, Mode, Capture } from "./settings";
 
@@ -18,7 +21,9 @@ export type SceneProps = {
   mode: Mode;
   reset: number;
   offset: number;
-  mini?: boolean;
+  pair?: Encounter;
+  editing?: boolean;
+  cursor?: number;
   select?: (id: number | null) => void;
   fail: () => void;
   onReady?: (fn: Capture | null) => void;
@@ -50,7 +55,7 @@ function Background({ level }: { level: number }) {
   return (
     <>
       <primitive object={texture} attach="background" />
-      <points>
+      <points name="sky">
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[stars, 3]} />
         </bufferGeometry>
@@ -115,6 +120,10 @@ function Body({
   paused,
   select,
   focus,
+  cursor,
+  reduced,
+  highlight,
+  paired,
 }: {
   p: Planet;
   shared: ReturnType<typeof useSharedBodies>;
@@ -122,72 +131,118 @@ function Body({
   level: number;
   paused: boolean;
   select?: SceneProps["select"];
+  paired: boolean;
   focus: boolean;
+  cursor?: number;
+  reduced: boolean;
+  highlight?: Set<string>;
 }) {
   const body = useRef<T.Group>(null),
     moons = useRef<T.Group>(null);
+  const surface = useRef<T.Group>(null);
+  const shown = cursor === undefined || monthOf(p.created) <= cursor;
+  const progress = useRef(shown ? 1 : 0);
   const light = useRef<[number, number, number]>([0, 1, 0]);
-  useFrame(() => {
+  useFrame((_, dt) => {
+    if (!shown) {
+      progress.current = 0;
+      return;
+    }
+    if (!surface.current) return;
+    progress.current =
+      reduced || cursor === undefined
+        ? 1
+        : Math.min(1, progress.current + Math.min(0.08, dt) * 1.3);
+    const scale = T.MathUtils.smoothstep(progress.current, 0.18, 1);
+    surface.current.scale.setScalar(p.radius * Math.max(0.001, scale));
     const [x, y, z] = position(p, time.current);
     body.current?.position.set(x, y, z);
     if (moons.current) moons.current.rotation.y = time.current * 0.48;
     light.current[0] = -x;
     light.current[1] = p.orbit * 0.42 - y;
     light.current[2] = -z + p.orbit * 0.23;
+    // As the binary closes, let the other star bend the terminator slightly.
+    const center = paired && body.current?.parent?.position;
+    if (center) {
+      const gain =
+        ((0.24 * p.orbit) / Math.max(1, center.length())) *
+        Math.min(1, 9 / center.length());
+      light.current[0] -= center.x * gain;
+      light.current[1] -= center.y * gain;
+      light.current[2] -= center.z * gain;
+    }
   }, -0.2);
   return (
     <group
+      visible={shown}
       ref={body}
-      scale={p.radius}
       onClick={(e) => {
-        if (e.delta < 6) {
+        if (shown && select && e.delta < 6) {
           e.stopPropagation();
           select?.(p.id);
         }
       }}
     >
-      <Sphere
-        colors={p.palette}
-        geometry={focus ? undefined : shared.sphere}
-        kind={p.type}
-        spin={p.spin}
-        phase={(p.seed % 1000) / 1000}
-        axis={p.axis}
-        rings={p.rings}
-        quality={focus ? 2 : level}
-        sun={light}
-        activity={p.energy}
-        paused={paused}
-      />
-      {(focus || level > 0) && (
-        <Glow
-          scale={4}
-          tint={p.palette[0]}
-          strength={(focus ? 1.15 : 0.48) + p.energy * 0.32}
+      {cursor !== undefined && !reduced && (
+        <Formation planet={p} progress={progress} level={level} />
+      )}
+      <group
+        ref={surface}
+        name={"planet-" + p.id}
+        userData={{ planet: p.name }}
+      >
+        {highlight && p.language && highlight.has(p.language) && (
+          <>
+            <Glow tint="#71faff" scale={6} strength={1.5} paused={paused} />
+            <mesh rotation-x={-1.05}>
+              <torusGeometry args={[1.65, 0.05, 6, 64]} />
+              <meshBasicMaterial color="#88faff" />
+            </mesh>
+          </>
+        )}
+        <Sphere
+          colors={p.palette}
+          geometry={focus ? undefined : shared.sphere}
+          kind={p.type}
+          spin={p.spin}
+          phase={(p.seed % 1000) / 1000}
+          axis={p.axis}
+          rings={p.rings}
+          quality={focus ? 2 : level}
+          sun={light}
+          activity={p.energy}
           paused={paused}
         />
-      )}
-      {p.asteroids > 0 && level > 0 && <Debris p={p} />}
-      <group ref={moons}>
-        {Array.from({ length: p.moons }, (_, i) => (
-          <mesh
-            key={i}
-            geometry={shared.moon}
-            material={shared.moonMaterial}
-            position={[
-              1.66 * Math.cos(i * 2.1),
-              0.5 - 0.35 * i,
-              1.66 * Math.sin(i * 2.1),
-            ]}
+        {(focus || level > 0) && (
+          <Glow
+            scale={4}
+            tint={p.palette[0]}
+            strength={(focus ? 1.15 : 0.48) + p.energy * 0.32}
+            paused={paused}
           />
-        ))}
+        )}
+        {p.asteroids > 0 && level > 0 && <Debris p={p} />}
+        <group ref={moons}>
+          {Array.from({ length: p.moons }, (_, i) => (
+            <mesh
+              key={i}
+              geometry={shared.moon}
+              material={shared.moonMaterial}
+              position={[
+                1.66 * Math.cos(i * 2.1),
+                0.5 - 0.35 * i,
+                1.66 * Math.sin(i * 2.1),
+              ]}
+            />
+          ))}
+        </group>
+        {p.fork && (
+          <mesh rotation={[1.45, 0.68, 0.6]}>
+            <torusGeometry args={[1.21, 0.018, 4, 56]} />
+            <meshBasicMaterial color={p.palette[1]} />
+          </mesh>
+        )}
       </group>
-      {p.fork && (
-        <mesh rotation={[1.45, 0.68, 0.6]}>
-          <torusGeometry args={[1.21, 0.018, 4, 56]} />
-          <meshBasicMaterial color={p.palette[1]} />
-        </mesh>
-      )}
     </group>
   );
 }
@@ -211,12 +266,82 @@ function Paths({ planets }: { planets: Planet[] }) {
     return new Float32Array(lines);
   }, [planets]);
   return (
-    <lineSegments>
+    <lineSegments name="orbits">
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[coords, 3]} />
       </bufferGeometry>
       <lineBasicMaterial transparent opacity={0.37} color="#899bdc" />
     </lineSegments>
+  );
+}
+function World({
+  system,
+  planets,
+  selected,
+  select,
+  paths,
+  full,
+  cursor,
+  shared,
+  level,
+  clock,
+  paused,
+  reduced,
+  highlight,
+  cool,
+}: Pick<SceneProps, "system" | "planets" | "selected" | "select" | "cursor"> & {
+  paths: boolean;
+  full: boolean;
+  shared: ReturnType<typeof useSharedBodies>;
+  level: number;
+  clock: RefObject<number>;
+  paused: boolean;
+  reduced: boolean;
+  highlight?: Set<string>;
+  cool?: boolean;
+}) {
+  const rest = useMemo(() => {
+    if (!full) return [];
+    const detailed = new Set(planets.map((p) => p.id));
+    return system.planets.filter((p) => !detailed.has(p.id));
+  }, [full, system, planets]);
+  return (
+    <>
+      <group
+        name="sun"
+        scale={1.69}
+        onClick={(e) => {
+          e.stopPropagation();
+          select?.(null);
+        }}
+      >
+        <Star paused={paused} phase={system.starSeed % 140} cool={cool} />
+      </group>
+      {system.org && cool === undefined && (
+        <group name="sun" position={[-1.85, 0.87, 0.14]} scale={0.63}>
+          <Star paused={paused} phase={23} />
+        </group>
+      )}
+      {paths && <Paths planets={planets} />}
+      {planets.map((p) => (
+        <Body
+          key={p.id}
+          {...{ shared, p, level, paused, select, cursor, reduced, highlight }}
+          time={clock}
+          focus={selected === p}
+          paired={cool !== undefined}
+        />
+      ))}
+      {rest.length > 0 && (
+        <Cluster
+          planets={rest}
+          studioOnly={cool === undefined && cursor === undefined}
+          cursor={cursor}
+          select={select ?? undefined}
+          highlight={highlight}
+        />
+      )}
+    </>
   );
 }
 function Scene({
@@ -229,39 +354,79 @@ function Scene({
   offset,
   reset,
   onReady,
-  mini = false,
+  editing,
+  cursor,
+  pair,
   labels,
 }: SceneProps & { labels: RefObject<HTMLDivElement | null> }) {
-  const { gl, scene, camera, setDpr } = useThree();
+  const { gl, scene, camera, setDpr, get } = useThree();
   const clock = useRef(0),
     frames = useRef({ time: 0, n: 0 });
   const [auto, adapt] = useState(() =>
     window.innerWidth < 700 || navigator.hardwareConcurrency <= 4 ? 0 : 1,
   );
-  const level = mini
-    ? 0
-    : settings.quality === "Auto"
+  const [constrained, limit] = useState(false);
+  const level =
+    settings.quality === "Auto"
       ? auto
       : ["Low", "Medium", "High"].indexOf(settings.quality);
   const shared = useSharedBodies(level);
-  const paused = settings.paused || settings.reduced;
+  const second = pair?.right;
+  const systems = useMemo(
+    () => (second ? [system, second] : []),
+    [system, second],
+  );
+  const detailed = useMemo(
+    () => systems.map((s) => s.planets.slice(0, 16)),
+    [systems],
+  );
+  const span = useMemo(
+    () =>
+      Math.max(
+        7,
+        ...systems.map((s, i) =>
+          s.planets.length > detailed[i].length
+            ? 21
+            : Math.max(0, ...detailed[i].map((p) => p.orbit + p.radius)),
+        ),
+      ),
+    [systems, detailed],
+  );
+  const history = cursor !== undefined;
+  const visible = history
+    ? planets.filter((p) => monthOf(p.created) <= cursor)
+    : planets;
+  const paused = settings.paused || settings.reduced || !!editing;
   useEffect(() => {
-    setDpr(Math.min(window.devicePixelRatio, [0.85, 1.3, 2][level]));
-  }, [level, setDpr]);
+    const dpr =
+      constrained && settings.quality === "Auto" && level === 0
+        ? 0.68
+        : [0.85, 1.3, 2][level];
+    setDpr(Math.min(window.devicePixelRatio, dpr));
+  }, [level, setDpr, constrained, settings.quality]);
   useEffect(() => {
-    onReady?.((w, mark, name) =>
-      capture(gl, scene, camera as T.PerspectiveCamera, w, mark, name),
+    onReady?.(
+      createCapture(gl, scene, camera as T.PerspectiveCamera, () => {
+        const controls = get().controls;
+        return controls &&
+          "target" in controls &&
+          controls.target instanceof T.Vector3
+          ? controls.target
+          : undefined;
+      }),
     );
     return () => onReady?.(null);
-  }, [gl, scene, camera, onReady]);
+  }, [gl, scene, camera, onReady, get]);
   useFrame((_, dt) => {
     if (!paused) clock.current += Math.min(dt, 0.06);
-    if (settings.quality !== "Auto" || mini || dt > 0.25) return;
+    if (editing || settings.quality !== "Auto" || dt > 0.5) return;
     const f = frames.current;
     f.time += dt;
     f.n++;
     if (f.time > 4) {
       const fps = f.n / f.time;
+      if (auto === 0 && fps < 20) limit(true);
+      if (fps > 39 && constrained) limit(false);
       if (fps < 28 && auto > 0) adapt(auto - 1);
       if (fps > 57 && auto < 2 && gl.capabilities.maxTextureSize >= 8192)
         adapt(auto + 1);
@@ -272,54 +437,72 @@ function Scene({
   return (
     <>
       <Fields />
-      {settings.background ? (
+      {settings.background || editing ? (
         <Background level={level} />
       ) : (
         <color attach="background" args={["#050716"]} />
       )}
-      <CameraRig
-        {...{
-          mode,
-          reset,
-          selected,
-          planets,
-          clock,
-          paused,
-          reduced: settings.reduced,
-          offset,
-          mini,
-        }}
-      />
-      <group
-        scale={1.69}
-        onClick={(e) => {
-          e.stopPropagation();
-          select?.(null);
-        }}
-      >
-        <Star paused={paused} phase={system.starSeed % 140} />
-      </group>
-      {system.org && (
-        <group position={[-1.85, 0.87, 0.14]} scale={0.63}>
-          <Star paused={paused} phase={23} />
-        </group>
+      {pair ? (
+        <EncounterRig
+          {...{ pair, span, reset, paused }}
+          reduced={settings.reduced}
+        >
+          {([0, 1] as const).map((i) => (
+            <World
+              key={i}
+              system={systems[i]}
+              planets={detailed[i]}
+              select={(id) => pair.inspect(i, id)}
+              full
+              shared={shared}
+              clock={clock}
+              paused={paused}
+              reduced={settings.reduced}
+              level={Math.min(1, level)}
+              highlight={pair.shared}
+              cool={i === 1}
+              paths={settings.paths || !!editing}
+            />
+          ))}
+        </EncounterRig>
+      ) : (
+        <>
+          <CameraRig
+            {...{
+              mode,
+              reset,
+              selected,
+              planets,
+              clock,
+              paused,
+              reduced: settings.reduced,
+              offset,
+
+              history,
+              wide: history && system.planets.length > planets.length,
+            }}
+          />
+          <World
+            {...{
+              system,
+              planets,
+              selected,
+              select,
+              cursor,
+              shared,
+              level,
+              paused,
+              clock,
+            }}
+            reduced={settings.reduced}
+            full={history || !!editing}
+            paths={settings.paths || !!editing}
+          />
+          {settings.labels && !selected && (
+            <ProjectLabels root={labels} time={clock} planets={visible} />
+          )}
+        </>
       )}
-      {settings.paths && <Paths planets={planets} />}
-      {settings.labels && !selected && !mini && (
-        <ProjectLabels root={labels} time={clock} planets={planets} />
-      )}
-      {planets.map((p) => (
-        <Body
-          key={p.id}
-          shared={shared}
-          p={p}
-          time={clock}
-          level={level}
-          paused={paused}
-          select={select}
-          focus={selected === p}
-        />
-      ))}
     </>
   );
 }
@@ -332,7 +515,7 @@ export default function SystemCanvas(props: SceneProps) {
         camera={{ fov: 43, near: 0.04, far: 350, position: [0, 24, 38] }}
         gl={{ antialias: true }}
         dpr={1}
-        frameloop={active ? "always" : "never"}
+        frameloop={active ? (props.editing ? "demand" : "always") : "never"}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", props.fail, {
             once: true,
@@ -341,13 +524,19 @@ export default function SystemCanvas(props: SceneProps) {
       >
         <Scene {...props} labels={labels} />
       </Canvas>
-      {props.settings.labels && !props.selected && !props.mini && (
+      {props.settings.labels && !props.selected && !props.pair && (
         <div ref={labels} className="label-layer" aria-hidden="true">
-          {props.planets.map((p) => (
-            <span hidden className="planet-label" key={p.id}>
-              {p.name}
-            </span>
-          ))}
+          {props.planets
+            .filter(
+              (p) =>
+                props.cursor === undefined ||
+                monthOf(p.created) <= props.cursor,
+            )
+            .map((p) => (
+              <span hidden className="planet-label" key={p.id}>
+                {p.name}
+              </span>
+            ))}
         </div>
       )}
     </>

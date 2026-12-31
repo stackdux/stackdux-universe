@@ -1,71 +1,118 @@
 import * as T from "three";
-export async function capture(
+import { compose, drawText } from "./composition";
+import type { Capture } from "./wallpaper";
+
+export function createCapture(
   gl: T.WebGLRenderer,
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  width: number,
-  watermark: boolean,
-  user: string,
-) {
-  const ctx = gl.getContext(),
-    height = (width * 9) / 16;
+  orbitTarget: () => T.Vector3 | undefined,
+): Capture {
+  const ctx = gl.getContext();
   const max = Math.min(
     gl.capabilities.maxTextureSize,
     ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE),
   );
-  if (ctx.isContextLost() || width > max || ![1920, 3840].includes(width))
-    throw Error("Resolution unavailable");
-  const output = document.createElement("canvas");
-  output.width = width;
-  output.height = height;
-  const paint = output.getContext("2d");
-  if (!paint) throw Error("Insufficient memory");
-  const target = new T.WebGLRenderTarget(width, height, {
-    colorSpace: T.SRGBColorSpace,
-  });
-  const previous = gl.getRenderTarget();
-  const view = camera.clone();
-  view.clearViewOffset();
-  view.aspect = width / height;
-  view.updateProjectionMatrix();
-  try {
-    const pixels = new Uint8Array(width * height * 4);
-    gl.setRenderTarget(target);
-    gl.render(scene, view);
-    gl.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-    if (
-      ctx.isContextLost() ||
-      ctx.getError() !== ctx.NO_ERROR ||
-      !pixels.some((x) => x)
-    )
-      throw Error("GPU readback failed");
-    const image = paint.createImageData(width, height);
-    for (let i = 0; i < height; i++)
-      image.data.set(
-        pixels.subarray(4 * i * width, 4 * (i + 1) * width),
-        (height - i - 1) * 4 * width,
-      );
-    paint.putImageData(image, 0, 0);
-  } finally {
-    gl.setRenderTarget(previous);
-    target.dispose();
-  }
-  paint.fillStyle = "white";
-  paint.font = `600 ${width / 60}px sans-serif`;
-  paint.shadowColor = "#000";
-  paint.shadowBlur = 12;
-  if (user) paint.fillText("@" + user, width * 0.04, height * 0.93);
-  if (watermark) {
-    paint.textAlign = "right";
-    paint.fillText("StackDux Universe", width * 0.96, height * 0.93);
-  }
-  const blob = await new Promise<Blob | null>((done) =>
-    output.toBlob(done, "image/png"),
-  );
-  if (!blob) throw Error("PNG encoding failed");
-  const link = document.createElement("a");
-  link.download = (user || "stackdux") + "-universe.png";
-  link.href = URL.createObjectURL(blob);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  const viewport = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS);
+  // Color, depth, GPU readback, ImageData and browser encoding can coexist.
+  const memory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  const budget = memory ? (memory * 1024 ** 3) / 10 : Infinity;
+  const supports: Capture["supports"] = ({ width, height }) =>
+    !ctx.isContextLost() &&
+    width * height * 24 <= budget &&
+    Math.max(width, height) <= max &&
+    width <= viewport[0] &&
+    height <= viewport[1];
+  return {
+    supports,
+    render(art, canvas, preview) {
+      if (!supports(art.size)) throw Error("Unsupported resolution");
+      const scale = preview
+        ? Math.min(1, 1024 / Math.max(art.size.width, art.size.height))
+        : 1;
+      const width = Math.round(art.size.width * scale),
+        height = Math.round(art.size.height * scale);
+      const paint = canvas.getContext("2d");
+      if (!paint) throw Error("Canvas unavailable");
+      const previous = gl.getRenderTarget();
+      const target = new T.WebGLRenderTarget(width, height, {
+        colorSpace: T.SRGBColorSpace,
+      });
+      const sky = scene.background;
+      const hidden: T.Object3D[] = [];
+      const rotations = new Map<T.Object3D, T.Quaternion>();
+      const minimal = art.composition === "Minimal";
+      let texture: T.Texture | undefined;
+      try {
+        scene.updateMatrixWorld();
+        const view = compose(scene, camera, art, orbitTarget());
+        if (!art.background || minimal)
+          scene.background = new T.Color("#050716");
+        else if (sky instanceof T.Texture) {
+          texture = sky.clone();
+          texture.repeat.set(
+            Math.min(1, view.aspect / 1.6),
+            Math.min(1, 1.6 / view.aspect),
+          );
+          texture.offset.set(
+            (1 - texture.repeat.x) * 0.74,
+            (1 - texture.repeat.y) * 0.5,
+          );
+          texture.needsUpdate = true;
+          scene.background = texture;
+        }
+        scene.traverseVisible((o) => {
+          if (o.name === "corona") {
+            rotations.set(o, o.quaternion.clone());
+            o.quaternion.copy(view.quaternion);
+          }
+          if (
+            (o.userData.studioOnly &&
+              o.name === "cluster" &&
+              ["Current view", "Planet Portrait", "Central Star"].includes(
+                art.composition,
+              )) ||
+            (minimal && ["sun", "sky", "orbits", "stream"].includes(o.name)) ||
+            (!art.paths && o.name === "orbits") ||
+            (!art.background && o.name === "sky")
+          )
+            hidden.push(o);
+        });
+        hidden.forEach((o) => (o.visible = false));
+        gl.setRenderTarget(target);
+        if (
+          ctx.checkFramebufferStatus(ctx.FRAMEBUFFER) !==
+          ctx.FRAMEBUFFER_COMPLETE
+        )
+          throw Error("Framebuffer unavailable");
+        gl.render(scene, view);
+        const pixels = new Uint8Array(width * height * 4);
+        gl.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+        if (
+          ctx.isContextLost() ||
+          ctx.getError() !== ctx.NO_ERROR ||
+          !pixels.some((v) => v)
+        )
+          throw Error("GPU readback failed");
+        canvas.width = width;
+        canvas.height = height;
+        const image = paint.createImageData(width, height);
+        for (let i = 0; i < height; i++)
+          image.data.set(
+            pixels.subarray(4 * i * width, 4 * (i + 1) * width),
+            (height - i - 1) * 4 * width,
+          );
+        paint.putImageData(image, 0, 0);
+        drawText(paint, scene, view, art);
+      } finally {
+        scene.background = sky;
+        hidden.forEach((o) => (o.visible = true));
+        rotations.forEach((rotation, o) => o.quaternion.copy(rotation));
+        gl.setRenderTarget(previous);
+        target.dispose();
+        texture?.dispose();
+      }
+    },
+  };
 }

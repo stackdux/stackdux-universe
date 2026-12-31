@@ -1,0 +1,304 @@
+body:has(.multiverse) {
+  background:
+    linear-gradient(140deg, #040610ee, #07091ea1 45%, #050615e3),
+    url(/sky.webp) center/cover fixed;
+}
+.multiverse {
+  min-height: 80vh;
+  padding-block: clamp(24px, 6vh, 74px);
+}
+.multiverse h1 {
+  font-size: clamp(42px, 5.2vw, 82px);
+  letter-spacing: -0.06em;
+  margin-bottom: 15px;
+}
+.multiverse > p {
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+.discover-bar,
+.view-switch,
+.collections,
+.explore-search,
+.collection-intro,
+.map-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.discover-bar {
+  justify-content: space-between;
+  margin: 32px 0 22px;
+}
+.view-switch,
+.explore-search,
+.map-controls {
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: #080d1edf;
+  padding: 4px;
+  gap: 3px;
+}
+.view-switch [aria-pressed="true"],
+.view-switch .btn:hover {
+  color: white;
+  background: #272f57;
+}
+.explore-search {
+  padding: 0 8px 0 14px;
+  flex-wrap: nowrap;
+  gap: 7px;
+  color: #a9b9d6;
+}
+.explore-search input {
+  flex: 1;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  width: min(26vw, 325px);
+  height: 44px;
+  padding: 0 5px;
+  color: white;
+}
+.collections {
+  border-bottom: 1px solid var(--line);
+  gap: 6px 24px;
+  margin-bottom: 24px;
+}
+.collections button {
+  padding: 11px 0;
+  border-bottom: 2px solid transparent;
+  color: #afb7d3;
+  font-size: 14px;
+}
+.collections [aria-pressed="true"],
+.collections button:hover {
+  color: white;
+  border-color: #aab1ff;
+}
+.collection-intro {
+  margin-bottom: 20px;
+  color: #bbc4e2;
+  font-size: 14px;
+}
+.collection-intro a {
+  color: #c3bcff;
+  text-decoration: underline;
+}
+.multiverse select {
+  max-width: 150px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #12172b;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.discoveries {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.discovery-card {
+  border-radius: 20px;
+  background:
+    linear-gradient(transparent 0, #0b1024b0 90px, #090e20 153px),
+    url(/sky.webp) top center/cover;
+  position: relative;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  transition: border-color 0.25s;
+}
+.discovery-card:hover {
+  border-color: #7a86c9;
+}
+.discovery-card > .btn {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  background: #060c1b99;
+}
+.discovery-card > .btn[aria-pressed="true"] {
+  color: #d1abff;
+}
+.thumbnail {
+  width: 100%;
+  height: 152px;
+}
+.card-copy,
+.loading-card {
+  padding: 4px 22px 20px;
+}
+.card-copy h2 {
+  font: 600 22px/1.1 var(--display);
+  overflow-wrap: anywhere;
+}
+.card-copy .identity {
+  margin-bottom: 12px;
+}
+.card-copy .identity img {
+  width: 36px;
+  height: 36px;
+}
+.card-copy p,
+.multiverse .sample-note {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.card-copy a,
+.loading-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b4bcff;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.loading-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 316px;
+  text-align: center;
+}
+.multiverse .sample-note {
+  margin-top: 18px;
+}
+.atlas {
+  position: relative;
+  isolation: isolate;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #02040a url(/sky.webp) center/cover;
+  border: 1px solid var(--line);
+}
+.star-chart {
+  height: clamp(470px, 65vh, 810px);
+  position: relative;
+  touch-action: none;
+  cursor: grab;
+  overflow: clip;
+  user-select: none;
+}
+.star-chart:active {
+  cursor: grabbing;
+}
+.star-cluster {
+  width: 1200px;
+  height: 600px;
+  position: absolute;
+  left: calc(50% - 600px);
+  top: calc(50% - 300px);
+  background: radial-gradient(
+    ellipse 44% 26% at center,
+    #ffdaab57,
+    #ac86f52e 39%,
+    transparent 99%
+  );
+}
+.star-cluster svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.star-cluster button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font: 500 14px var(--display);
+  text-shadow: 0 1px 4px black;
+  color: #e4e7ff;
+  padding: 8px;
+  gap: 10px;
+}
+.star-cluster i {
+  width: 15px;
+  height: 15px;
+  background: white;
+  box-shadow:
+    0 0 4px 2px,
+    0 0 16px 7px,
+    0 0 44px 14px currentColor;
+  border-radius: 50%;
+}
+.star-cluster [aria-pressed="true"] i,
+.star-cluster button:hover i {
+  outline: 1px solid #fff;
+  outline-offset: 8px;
+}
+.star-cluster [aria-pressed="true"] {
+  color: white;
+}
+.atlas .discovery-card {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  width: 240px;
+  box-shadow: 0 8px 22px #02030966;
+}
+.atlas .thumbnail {
+  display: none;
+}
+.atlas .card-copy {
+  padding: 20px 14px;
+}
+.atlas .card-copy h2 {
+  font-size: 17px;
+}
+.atlas .identity img {
+  display: none;
+}
+.atlas .loading-card {
+  min-height: 170px;
+}
+.map-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  cursor: default;
+  flex-wrap: nowrap;
+}
+@media (max-width: 950px) {
+  .discoveries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .discover-bar {
+    margin-top: 18px;
+  }
+  .view-switch,
+  .explore-search {
+    width: 100%;
+  }
+  .view-switch .btn {
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .collections {
+    gap: 0 16px;
+  }
+  .collections button {
+    font-size: 13px;
+    padding-block: 7px;
+  }
+  .atlas .discovery-card {
+    position: relative;
+    width: 100%;
+    bottom: auto;
+    left: auto;
+  }
+  .star-chart {
+    height: 440px;
+  }
+  .map-controls {
+    right: 6px;
+    top: 6px;
+  }
+}
+@media (max-width: 590px) {
+  .discoveries {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

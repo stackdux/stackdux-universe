@@ -32,6 +32,7 @@ export type Artwork = {
 };
 export type Capture = {
   supports: (size: Size) => boolean;
+  releasePreview: () => void;
   render: (
     options: Artwork,
     canvas: HTMLCanvasElement,

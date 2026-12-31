@@ -5,16 +5,32 @@ Tested from the locked installation on Windows with Node.js 22.24.0, pnpm 10.26.
 | Check | Result |
 | --- | --- |
 | `pnpm lint` and `pnpm typecheck` | Passed |
-| `pnpm test` | 40 passed across engine, timeline, API, preview and UI tests |
+| `pnpm test` | 46 passed across engine, timeline, API, preview, pixel buffer and UI tests |
 | `pnpm build` | Passed with standalone output |
-| `pnpm e2e` | 14 passed using a test-only GitHub fetch interceptor |
+| `pnpm e2e` | 17 passed using a test-only GitHub fetch interceptor |
 | Live GitHub requests | Verified 17 curated account identifiers and their types, plus eight example repository languages. Opened Explore, naminc’s Evolution, Wallpaper Studio and the naminc/torvalds comparison using public data. |
 | WebGL interaction | Clicked a projected planet, exercised drag, zoom, reset, camera modes, search, profile sharing and fullscreen |
 | Export | Decoded PNG files at 1920 × 1080, 2560 × 1440, 3840 × 2160, 3440 × 1440, 1440 × 2560, 1080 × 1080, 1200 × 630 and 1280 × 640 plus a 1080 × 1920 JPEG with the watermark option turned off. Checked dimensions, file formats and pixel variation. |
 | Recovery | Checked invalid, missing and empty profiles, upstream failure, HTTP 429 with recovery after Retry-After, unavailable WebGL and simulated context loss |
 | Metadata | Checked Explore and comparison titles, the Evolution title and canonical strategy, plus invalid profile handling |
 
-## Multiverse rendering measurements
+## Rendering and memory checks
+
+Compared the production standalone build at `cd189ab` and the optimized viewer using Chromium with SwiftShader, a 960 × 640 viewport, High graphics, reduced motion and identical Playwright fixtures. After settling the camera, the following counts were sampled over 2.6 seconds using WebGL calls. The buffer column counts calls to `createBuffer` during scene setup. It measures allocation count, not bytes.
+
+| Stationary scene | Additional draw calls before / after | WebGL buffer creations before / after |
+| --- | ---: | ---: |
+| Viewer with 22 repositories | 2,375 / 0 | 289 / 61 |
+| Evolution with 500 repositories | 824 / 0 | 318 / 68 |
+| Binary comparison with 500 + 500 repositories | 705 / 0 | 434 / 99 |
+
+The three browser screenshots and one 3840 × 2160 Full Universe PNG matched pixel for pixel after decoding to RGBA. The comparison covers these specific views. It is not a measurement of active animation speed. [Browser tests](../e2e/rendering.spec.ts) check idle rendering, camera input, playback resumption, seeking and studio preview reuse.
+
+Changing username, statistics, labels and watermark in sequence caused four GPU readbacks before and zero after. Framing and scene edits still render the scene again. At 3840 × 2160, the vertical flip now uses one 15 KiB scanline in addition to the output data instead of a second 31.64 MiB RGBA buffer. The render target, destination canvas and encoder still need memory.
+
+In a separate local check, the standalone Node process used 87 MiB RSS after loading the homepage and 105 MiB after fetching `/u/naminc`, the naminc/torvalds comparison and `/explore`. This excludes browser and GPU allocations. The development server also runs a compiler, so the two modes have different memory requirements.
+
+## Earlier Multiverse rendering measurements
 
 Run `node e2e/measure.mjs` after `pnpm build` with Playwright Chromium installed. The script starts a loopback-only standalone server with deterministic GitHub fixtures on port 3192. Each route gets a nine-second warm-up and a four-second sample of browser animation callbacks at 1280 × 800 with automatic quality. The GPU backend on this Windows machine was ANGLE Vulkan using SwiftShader. Every route below used one WebGL canvas.
 

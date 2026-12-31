@@ -8,6 +8,7 @@ const source: Point = [-0.83, 0.55, 0.2];
 export function Sphere({
   colors,
   geometry,
+  ringGeometry,
   kind,
   phase = 0,
   spin = 0.035,
@@ -21,6 +22,7 @@ export function Sphere({
 }: {
   colors: [string, string];
   geometry?: T.SphereGeometry;
+  ringGeometry?: T.RingGeometry;
   kind: number;
   phase?: number;
   spin?: number;
@@ -67,8 +69,13 @@ export function Sphere({
         />
       </mesh>
       {rings && (
-        <mesh rotation-x={-Math.PI * 0.5 + (hero ? 0.196 : 0.24)}>
-          <ringGeometry args={[1.16, hero ? 2.12 : 1.84, hero ? 256 : 96]} />
+        <mesh
+          geometry={ringGeometry}
+          rotation-x={-Math.PI * 0.5 + (hero ? 0.196 : 0.24)}
+        >
+          {!ringGeometry && (
+            <ringGeometry args={[1.16, hero ? 2.12 : 1.84, hero ? 256 : 96]} />
+          )}
           <shaderMaterial
             side={T.DoubleSide}
             transparent
@@ -86,12 +93,14 @@ export function Sphere({
   );
 }
 export function Glow({
+  plane,
   tint = "#ff8834",
   scale = 11,
   strength = 1,
   paused = false,
 }: {
   tint?: string;
+  plane?: T.PlaneGeometry;
   scale?: number;
   strength?: number;
   paused?: boolean;
@@ -112,8 +121,14 @@ export function Glow({
       glow.current.material.uniforms.time.value += Math.min(0.07, dt);
   });
   return (
-    <mesh name="corona" ref={glow} scale={scale} raycast={() => null}>
-      <planeGeometry />
+    <mesh
+      geometry={plane}
+      name="corona"
+      ref={glow}
+      scale={scale}
+      raycast={() => null}
+    >
+      {!plane && <planeGeometry />}
       <shaderMaterial
         uniforms={uniforms}
         depthWrite={false}

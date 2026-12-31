@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import { Vector3 } from "three";
-import { position, type Planet } from "./engine";
+import type { OrbitSampler, Planet } from "./engine";
 
 type Box = { x: number; y: number; w: number; h: number };
 const intersects = (a: Box, b: Box) =>
@@ -12,55 +12,73 @@ export function ProjectLabels({
   root,
   planets,
   time,
+  sample,
 }: {
   root: RefObject<HTMLDivElement | null>;
   planets: Planet[];
   time: RefObject<number>;
+  sample: OrbitSampler;
 }) {
   const last = useRef(-1);
-  useFrame(({ size, camera, clock }) => {
+  const point = useRef(new Vector3());
+  const boxes = useRef<Box[]>([]);
+  useFrame(({ size, camera, clock, frameloop }) => {
     if (
       !root.current ||
-      (clock.elapsedTime >= last.current &&
+      (frameloop === "always" &&
+        clock.elapsedTime >= last.current &&
         clock.elapsedTime - last.current < 1 / 30)
     )
       return;
     last.current = clock.elapsedTime;
     const { width, height } = size;
-    function screen(v: Vector3, r: number) {
+    const occupied = boxes.current;
+    const v = point.current;
+    const n = planets.length;
+    while (occupied.length < 2 * n + 1)
+      occupied.push({ x: 0, y: 0, w: 0, h: 0 });
+    for (let i = 0; i <= n; i++) {
+      const planet = planets[i];
+      if (planet) v.fromArray(sample(planet, time.current));
+      else v.set(0, 0, 0);
       const depth = -v.applyMatrix4(camera.matrixWorldInverse).z;
       v.applyMatrix4(camera.projectionMatrix);
-      const pixels =
-        (height * camera.projectionMatrix.elements[5] * r) / (depth * 2);
-      return {
-        x: ((v.x + 1) * width) / 2,
-        y: ((1 - v.y) * height) / 2,
-        w: pixels,
-        h: pixels,
-      };
+      const box = occupied[i];
+      box.x = ((v.x + 1) * width) / 2;
+      box.y = ((1 - v.y) * height) / 2;
+      box.w = box.h =
+        (height *
+          camera.projectionMatrix.elements[5] *
+          (planet?.radius ?? 1.7)) /
+        (depth * 2);
     }
-    const bodies = planets.map((p) =>
-      screen(new Vector3(...position(p, time.current)), p.radius),
-    );
-    const occupied = [...bodies, screen(new Vector3(), 1.7)];
+    let used = n + 1;
     const labels = root.current.children;
-    bodies.forEach(({ x, y, h }, i) => {
+    for (let i = 0; i < n; i++) {
+      const { x, y, h } = occupied[i];
       const label = labels.item(i) as HTMLSpanElement | null;
-      if (!label) return;
+      if (!label) continue;
+      const target = occupied[used];
       const w = Math.min(68, planets[i].name.length * 3.4 + 6);
-      const target = { x, y: y + h + 14, w, h: 9 };
-      const skip =
+      target.x = x;
+      target.y = y + h + 14;
+      target.w = w;
+      target.h = 9;
+      let skip =
         h < 2 ||
         x < w ||
         x > width - w ||
         target.y < 60 ||
-        target.y > height - (width < 900 ? 74 : 99) ||
-        occupied.some((b) => intersects(b, target));
-      label.hidden = skip;
-      if (skip) return;
-      occupied.push(target);
-      label.style.transform = `translate3d(${Math.round(x)}px,${Math.round(target.y)}px,0) translate(-50%,-50%)`;
-    });
+        target.y > height - (width < 900 ? 74 : 99);
+      for (let j = 0; j < used && !skip; j++)
+        skip = intersects(occupied[j], target);
+      if (label.hidden !== skip) label.hidden = skip;
+      if (skip) continue;
+      used++;
+      const transform = `translate3d(${Math.round(x)}px,${Math.round(target.y)}px,0) translate(-50%,-50%)`;
+      if (label.style.transform !== transform)
+        label.style.transform = transform;
+    }
   });
   return null;
 }

@@ -53,7 +53,7 @@ Mode links accept `side`, `collision`, `binary` and `shared`. Canonical links re
 
 ### Wallpaper Studio
 
-The [capture pipeline](src/features/universe/capture.ts) uses the mounted scene, a cloned camera and a temporary sRGB render target. The live editor uses a smaller preview. Every download renders again at the chosen pixel dimensions. Only selected text, labels and branding are composited over the GPU output. Safe area guides and the viewer controls stay out of the download. No image is uploaded.
+The [capture pipeline](src/features/universe/capture.ts) uses the mounted scene, a cloned camera and a temporary sRGB render target. The live editor uses a smaller preview. Text and watermark changes reuse the clean preview. Closing the studio releases its buffers. Every download renders again at the chosen pixel dimensions. Only selected text, labels and branding are composited over the GPU output. Safe area guides and the viewer controls stay out of the download. No image is uploaded.
 
 Current view follows the camera direction with HUD offsets removed. Full Universe and other wide compositions include additional repositories as outer points. For Planet Portrait, first open the sector that contains your repository. WebGL limits disable unsupported sizes. Memory pressure or context loss can still prevent a large export. Choose a smaller size or reload to restore a lost context.
 
@@ -79,6 +79,8 @@ pnpm dev
 ```
 
 Open [localhost:3000](http://localhost:3000). No account, GitHub token, database, background worker or Redis is required. Development uses Webpack to avoid a Turbopack development cache crash observed on Windows. Production uses `next build` with standalone output.
+
+For a local viewing session without the development compiler, run `pnpm build` once and then `pnpm start`. Run the build again after source changes. Use `pnpm dev` for live editing.
 
 ### Environment
 

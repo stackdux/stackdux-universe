@@ -1,5 +1,11 @@
 "use client";
-import { Component, useEffect, useState, type ReactNode } from "react";
+import {
+  Component,
+  useEffect,
+  useState,
+  type RefObject,
+  type ReactNode,
+} from "react";
 
 class Boundary extends Component<
   { children: ReactNode; fail: () => void },
@@ -37,12 +43,25 @@ export function Guard({
   }, [fail]);
   return <Boundary fail={fail}>{enabled && children}</Boundary>;
 }
-export function useActive() {
+export function useActive(surface?: RefObject<HTMLElement | null>) {
   const [active, set] = useState(true);
   useEffect(() => {
-    const listen = () => set(!document.hidden);
+    let visible = true;
+    const listen = () => set(visible && !document.hidden);
+    const element = surface?.current;
+    const observer =
+      element &&
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        listen();
+      });
+    if (element) observer?.observe(element);
+    listen();
     document.addEventListener("visibilitychange", listen);
-    return () => document.removeEventListener("visibilitychange", listen);
-  }, []);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", listen);
+    };
+  }, [surface]);
   return active;
 }

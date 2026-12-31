@@ -81,7 +81,7 @@ export function EncounterRig({
   const elapsed = useRef(0),
     manual = useRef(false),
     first = useRef(true);
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
   const temp = useMemo(
     () => ({
       aim: new T.Vector3(),
@@ -96,7 +96,8 @@ export function EncounterRig({
   }, [reset, pair.mode]);
   useLayoutEffect(() => {
     manual.current = false;
-  }, [reset, pair.focus, pair.mode, pair.snap, size]);
+    invalidate();
+  }, [reset, pair.focus, pair.mode, pair.snap, size, invalidate]);
   useFrame((_, dt) => {
     const c = controls.current;
     if (!c || !left.current || !right.current || !stream.current) return;
@@ -144,6 +145,13 @@ export function EncounterRig({
     c.target.lerp(aim, k);
     camera.position.lerp(end, k);
     c.update();
+    if (
+      paused &&
+      !reduced &&
+      (c.target.distanceToSquared(aim) > 1e-8 ||
+        camera.position.distanceToSquared(end) > 1e-8)
+    )
+      invalidate();
   }, -0.4);
   return (
     <>

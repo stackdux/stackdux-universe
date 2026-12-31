@@ -78,6 +78,7 @@ export default function Studio({
     el.showModal();
     return () => el.close();
   }, []);
+  useEffect(() => () => capture.releasePreview(), [capture]);
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       if (!preview.current) return;

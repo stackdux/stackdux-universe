@@ -7,7 +7,13 @@ import { monthOf } from "./history";
 import { ProjectLabels } from "./labels";
 import * as T from "three";
 import { Fields, Star, Sphere, Glow } from "./bodies";
-import { position, random, type Planet, type System } from "./engine";
+import {
+  createOrbitSampler,
+  random,
+  type OrbitSampler,
+  type Planet,
+  type System,
+} from "./engine";
 import { CameraRig } from "./camera";
 import { createCapture } from "./capture";
 import { useActive } from "./guard";
@@ -70,7 +76,13 @@ function Background({ level }: { level: number }) {
     </>
   );
 }
-function Debris({ p }: { p: Planet }) {
+function Debris({
+  p,
+  shared,
+}: {
+  p: Planet;
+  shared: ReturnType<typeof useSharedBodies>;
+}) {
   const belt = useRef<T.InstancedMesh>(null);
   useEffect(() => {
     if (!belt.current) return;
@@ -89,12 +101,9 @@ function Debris({ p }: { p: Planet }) {
   return (
     <instancedMesh
       ref={belt}
-      args={[undefined, undefined, p.asteroids]}
+      args={[shared.rock, shared.rockMaterial, p.asteroids]}
       rotation-z={p.axis}
-    >
-      <icosahedronGeometry />
-      <meshBasicMaterial color="#a3a4bc" />
-    </instancedMesh>
+    />
   );
 }
 function useSharedBodies(level: number) {
@@ -102,6 +111,10 @@ function useSharedBodies(level: number) {
     const segments = [24, 40, 64][level];
     return {
       sphere: new T.SphereGeometry(1, segments, segments / 2),
+      plane: new T.PlaneGeometry(),
+      ring: new T.RingGeometry(1.16, 1.84, 96),
+      rock: new T.IcosahedronGeometry(),
+      rockMaterial: new T.MeshBasicMaterial({ color: "#a3a4bc" }),
       moon: new T.SphereGeometry(0.13, 12, 10),
       moonMaterial: new T.MeshBasicMaterial({ color: "#bec4d3" }),
     };
@@ -124,6 +137,7 @@ function Body({
   reduced,
   highlight,
   paired,
+  sample,
 }: {
   p: Planet;
   shared: ReturnType<typeof useSharedBodies>;
@@ -132,6 +146,7 @@ function Body({
   paused: boolean;
   select?: SceneProps["select"];
   paired: boolean;
+  sample: OrbitSampler;
   focus: boolean;
   cursor?: number;
   reduced: boolean;
@@ -143,7 +158,7 @@ function Body({
   const shown = cursor === undefined || monthOf(p.created) <= cursor;
   const progress = useRef(shown ? 1 : 0);
   const light = useRef<[number, number, number]>([0, 1, 0]);
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     if (!shown) {
       progress.current = 0;
       return;
@@ -153,9 +168,11 @@ function Body({
       reduced || cursor === undefined
         ? 1
         : Math.min(1, progress.current + Math.min(0.08, dt) * 1.3);
+    if (progress.current < 1 && state.frameloop === "demand")
+      state.invalidate();
     const scale = T.MathUtils.smoothstep(progress.current, 0.18, 1);
     surface.current.scale.setScalar(p.radius * Math.max(0.001, scale));
-    const [x, y, z] = position(p, time.current);
+    const [x, y, z] = sample(p, time.current);
     body.current?.position.set(x, y, z);
     if (moons.current) moons.current.rotation.y = time.current * 0.48;
     light.current[0] = -x;
@@ -193,7 +210,13 @@ function Body({
       >
         {highlight && p.language && highlight.has(p.language) && (
           <>
-            <Glow tint="#71faff" scale={6} strength={1.5} paused={paused} />
+            <Glow
+              plane={shared.plane}
+              tint="#71faff"
+              scale={6}
+              strength={1.5}
+              paused={paused}
+            />
             <mesh rotation-x={-1.05}>
               <torusGeometry args={[1.65, 0.05, 6, 64]} />
               <meshBasicMaterial color="#88faff" />
@@ -202,6 +225,7 @@ function Body({
         )}
         <Sphere
           colors={p.palette}
+          ringGeometry={shared.ring}
           geometry={focus ? undefined : shared.sphere}
           kind={p.type}
           spin={p.spin}
@@ -215,13 +239,14 @@ function Body({
         />
         {(focus || level > 0) && (
           <Glow
+            plane={shared.plane}
             scale={4}
             tint={p.palette[0]}
             strength={(focus ? 1.15 : 0.48) + p.energy * 0.32}
             paused={paused}
           />
         )}
-        {p.asteroids > 0 && level > 0 && <Debris p={p} />}
+        {p.asteroids > 0 && level > 0 && <Debris p={p} shared={shared} />}
         <group ref={moons}>
           {Array.from({ length: p.moons }, (_, i) => (
             <mesh
@@ -289,6 +314,7 @@ function World({
   reduced,
   highlight,
   cool,
+  sample,
 }: Pick<SceneProps, "system" | "planets" | "selected" | "select" | "cursor"> & {
   paths: boolean;
   full: boolean;
@@ -299,6 +325,7 @@ function World({
   reduced: boolean;
   highlight?: Set<string>;
   cool?: boolean;
+  sample: OrbitSampler;
 }) {
   const rest = useMemo(() => {
     if (!full) return [];
@@ -327,6 +354,7 @@ function World({
         <Body
           key={p.id}
           {...{ shared, p, level, paused, select, cursor, reduced, highlight }}
+          sample={sample}
           time={clock}
           focus={selected === p}
           paired={cool !== undefined}
@@ -360,6 +388,7 @@ function Scene({
   labels,
 }: SceneProps & { labels: RefObject<HTMLDivElement | null> }) {
   const { gl, scene, camera, setDpr, get } = useThree();
+  const sample = useMemo(() => createOrbitSampler(), []);
   const clock = useRef(0),
     frames = useRef({ time: 0, n: 0 });
   const [auto, adapt] = useState(() =>
@@ -419,7 +448,7 @@ function Scene({
   }, [gl, scene, camera, onReady, get]);
   useFrame((_, dt) => {
     if (!paused) clock.current += Math.min(dt, 0.06);
-    if (editing || settings.quality !== "Auto" || dt > 0.5) return;
+    if (paused || settings.quality !== "Auto" || dt > 0.5) return;
     const f = frames.current;
     f.time += dt;
     f.n++;
@@ -449,6 +478,7 @@ function Scene({
         >
           {([0, 1] as const).map((i) => (
             <World
+              sample={sample}
               key={i}
               system={systems[i]}
               planets={detailed[i]}
@@ -477,12 +507,13 @@ function Scene({
               paused,
               reduced: settings.reduced,
               offset,
-
+              sample,
               history,
               wide: history && system.planets.length > planets.length,
             }}
           />
           <World
+            sample={sample}
             {...{
               system,
               planets,
@@ -499,7 +530,12 @@ function Scene({
             paths={settings.paths || !!editing}
           />
           {settings.labels && !selected && (
-            <ProjectLabels root={labels} time={clock} planets={visible} />
+            <ProjectLabels
+              sample={sample}
+              root={labels}
+              time={clock}
+              planets={visible}
+            />
           )}
         </>
       )}
@@ -507,15 +543,19 @@ function Scene({
   );
 }
 export default function SystemCanvas(props: SceneProps) {
-  const active = useActive();
+  const surface = useRef<HTMLCanvasElement>(null);
+  const active = useActive(surface);
+  const still =
+    props.editing || props.settings.paused || props.settings.reduced;
   const labels = useRef<HTMLDivElement>(null);
   return (
     <>
       <Canvas
+        ref={surface}
         camera={{ fov: 43, near: 0.04, far: 350, position: [0, 24, 38] }}
         gl={{ antialias: true }}
         dpr={1}
-        frameloop={active ? (props.editing ? "demand" : "always") : "never"}
+        frameloop={active ? (still ? "demand" : "always") : "never"}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", props.fail, {
             once: true,

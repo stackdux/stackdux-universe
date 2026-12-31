@@ -118,14 +118,37 @@ export function generate(data: Dataset) {
 }
 export type System = ReturnType<typeof generate>;
 export type Planet = System["planets"][number];
-export function position(p: Planet, time: number): [number, number, number] {
-  const a = p.angle + time * p.speed;
-  return [
-    Math.cos(a) * p.orbit,
-    Math.sin(a) * p.orbit * Math.sin(p.tilt),
-    Math.sin(a) * p.orbit * Math.cos(p.tilt),
-  ];
+type Point = [number, number, number];
+export function position(
+  p: Planet,
+  time: number,
+  out: Point = [0, 0, 0],
+): Point {
+  const a = p.angle + time * p.speed,
+    radial = Math.sin(a) * p.orbit;
+  out[0] = Math.cos(a) * p.orbit;
+  out[1] = radial * Math.sin(p.tilt);
+  out[2] = radial * Math.cos(p.tilt);
+  return out;
 }
+
+// One sampler per canvas. Camera, mesh and labels read the same frame's coordinates.
+export function createOrbitSampler() {
+  const samples = new WeakMap<Planet, { time: number; point: Point }>();
+  return (planet: Planet, time: number): Readonly<Point> => {
+    let entry = samples.get(planet);
+    if (!entry) {
+      entry = { time, point: position(planet, time) };
+      samples.set(planet, entry);
+    } else if (entry.time !== time) {
+      position(planet, time, entry.point);
+      entry.time = time;
+    }
+    return entry.point;
+  };
+}
+export type OrbitSampler = ReturnType<typeof createOrbitSampler>;
+
 export function sectorFor(list: Repo[], system: System, page: number) {
   const visible = new Set(list.map((r) => r.id));
   return system.planets.filter((p) => p.sector === page && visible.has(p.id));
